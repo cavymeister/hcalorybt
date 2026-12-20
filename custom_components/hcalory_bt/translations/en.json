@@ -1,0 +1,19 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "Choose the heater to set up. It must be powered on and visible to Home Assistant's Bluetooth (local adapter or ESPHome proxy).",
+        "data": { "address": "Heater" }
+      },
+      "bluetooth_confirm": {
+        "description": "Do you want to set up {name}?"
+      }
+    },
+    "abort": {
+      "no_devices_found": "No Hcalory heaters found by Home Assistant's Bluetooth. Check power, range, and that your ESPHome proxy has active connections enabled.",
+      "already_configured": "This heater is already configured.",
+      "already_in_progress": "Setup for this heater is already in progress."
+    }
+  }
+}

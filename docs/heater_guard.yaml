@@ -1,0 +1,44 @@
+# Guarded power switch for the diesel heater's smart plug.
+#
+# Turning this OFF only reaches the real plug when the heater reports it is fully
+# off ("Safe to power off" = on). Otherwise it refuses and leaves the plug alone.
+# If the heater is unreachable (unavailable/unknown) that also counts as NOT safe.
+# It never sends any command to the heater itself.
+#
+# BEFORE USE: replace the two entity IDs below with yours:
+#   switch.YOUR_HEATER_PLUG                          -> your heater's smart plug
+#   binary_sensor.YOUR_HEATER_safe_to_power_off      -> this integration's "Safe to power off"
+# Add to configuration.yaml:   template: !include heater_guard.yaml
+#
+# Use this switch on dashboards and in automations instead of the raw plug
+# (switch.YOUR_HEATER_PLUG).
+- switch:
+    - name: "Heater Power (guarded)"
+      unique_id: heater_power_guarded
+      icon: mdi:shield-lock
+      state: "{{ is_state('switch.YOUR_HEATER_PLUG', 'on') }}"
+      availability: "{{ states('switch.YOUR_HEATER_PLUG') not in ['unavailable', 'unknown'] }}"
+      turn_on:
+        - action: switch.turn_on
+          target:
+            entity_id: switch.YOUR_HEATER_PLUG
+      turn_off:
+        - if:
+            - condition: state
+              entity_id: binary_sensor.YOUR_HEATER_safe_to_power_off
+              state: "on"
+          then:
+            - action: switch.turn_off
+              target:
+                entity_id: switch.YOUR_HEATER_PLUG
+          else:
+            - action: persistent_notification.create
+              data:
+                notification_id: heater_power_off_refused
+                title: "Heater power-off blocked"
+                message: >-
+                  Power-off was refused because the diesel heater is not in a safe
+                  state (running, cooling down, or not reporting). Cutting power
+                  mid-cooldown can damage it. It is safe once "Safe to power off" is on.
+            - stop: "Heater is not safe to power off (running, cooling down, or unreachable)"
+              error: true

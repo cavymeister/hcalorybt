@@ -1,0 +1,100 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                  DIESEL HEATER BLUETOOTH COMMANDS - DECODED                  ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+COMMAND STRUCTURE
+═════════════════
+
+Main Commands (18 bytes):
+┌────────────────────────────────────────────────────────────────────────────┐
+│ 00 02 00 01 00 01 00 │ 0a │ 0a │ 00 00 05 10 │ XX │ YY │ 07 00 │ CS │
+│      Header          │Type│Sub │   Fixed     │Mode│Lvl │ Fixed │Chk │
+└────────────────────────────────────────────────────────────────────────────┘
+
+Toggle Commands (14 bytes):
+┌──────────────────────────────────────────────────────────────┐
+│ 00 02 00 01 00 01 00 │ 06 │ 07 │ 00 00 01 │ PP │ CS │
+│      Header          │Type│    │  Fixed   │Prm │Chk │
+└──────────────────────────────────────────────────────────────┘
+
+QUICK REFERENCE
+═══════════════
+
+Basic Control
+─────────────
+Blow wind ON:      00 02 00 01 00 01 00 0a 0a 00 00 05 10 28 0c 07 00 57
+Blow wind OFF:     00 02 00 01 00 01 00 06 07 00 00 01 06 0e
+Heating ON:        00 02 00 01 00 01 00 0a 0a 00 00 05 10 29 00 07 00 4f
+Heating OFF:       00 02 00 01 00 01 00 0a 0a 00 00 05 10 2a 1e 07 00 6e
+
+Advanced Features
+─────────────────
+High plateau ON:   00 02 00 01 00 01 00 0a 0a 00 00 05 10 2a 0d 07 00 5c
+High plateau OFF:  00 02 00 01 00 01 00 0a 0a 00 00 05 10 2a 13 07 00 63
+Auto start ON:     00 02 00 01 00 01 00 06 07 00 00 01 06 0e
+Auto start OFF:    00 02 00 01 00 01 00 06 07 00 00 01 05 0d
+
+Speed/Level Examples
+────────────────────
+Fan speed low:     00 02 00 01 00 01 00 0a 0a 00 00 05 10 28 0c 07 00 57
+Fan speed med:     00 02 00 01 00 01 00 0a 0a 00 00 05 10 28 15 07 00 63
+Fan speed high:    00 02 00 01 00 01 00 0a 0a 00 00 05 10 28 1e 07 00 6c
+
+Heat level 1:      00 02 00 01 00 01 00 0a 0a 00 00 05 10 29 0a 07 00 59
+Heat level 2:      00 02 00 01 00 01 00 0a 0a 00 00 05 10 29 13 07 00 62
+Heat level 3:      00 02 00 01 00 01 00 0a 0a 00 00 05 10 29 1e 07 00 6d
+
+MODE GROUPS (Byte 13)
+═════════════════════
+
+0x28 = Fan/Wind Mode
+  └─ Byte 14: 0c, 0d, 0f, 10, 12, 13, 15... (fan speed levels)
+
+0x29 = Heating Mode
+  └─ Byte 14: 00, 0a, 0c, 0d, 0f, 10... (heat levels)
+
+0x2a = System Control
+  ├─ 0d = High plateau ON
+  ├─ 13 = High plateau OFF
+  └─ 1e = Heating OFF
+
+PYTHON USAGE
+════════════
+
+from heater_control import HeaterController
+import asyncio
+
+async def test():
+    heater = HeaterController("XX:XX:XX:XX:XX:XX")
+    await heater.connect()
+    
+    await heater.send_command('heating_on')
+    await asyncio.sleep(2)
+    await heater.send_command('heat_level_2')
+    
+    await heater.disconnect()
+
+asyncio.run(test())
+
+KEY DISCOVERIES
+═══════════════
+
+✓ Handle 0x0003: Command handle (where you SEND commands)
+✓ Handle 0x0005: Status handle (where you RECEIVE updates)
+✓ Commands use 18-byte or 14-byte structures
+✓ Byte 13-14 identify the action
+✓ Last byte is a checksum
+✓ Status sent every ~1 second (44 bytes)
+✓ Mode transitions: 28 series (fan) → 29 series (heat)
+
+NEXT STEPS
+══════════
+
+1. Get UUIDs from extract_uuids.sh or Wireshark
+2. Update heater_control.py with UUIDs
+3. Test basic commands
+4. Decode status messages for full state monitoring
+5. Build your automation!
+
+See QUICK_START.md for complete setup instructions.
+See COMMAND_REFERENCE.md for detailed technical documentation.
